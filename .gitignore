@@ -1,0 +1,15 @@
+[System.IO.File]::WriteAllText("C:\Users\dell\OneDrive\Bureau\SaaS SmartTab\SmartTAP\.gitignore", @"
+node_modules/
+vendor/
+backend/.env
+backend/database/database.sqlite
+dashboard/.env
+client-menu/.env
+dist/
+.DS_Store
+Thumbs.db
+desktop.ini
+backend/storage/logs/
+backend/storage/app/public/
+backend/bootstrap/cache/
+"@)
