@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers;
 
+use App\Events\OrderPlaced;
+use App\Events\OrderStatusUpdated;
 use App\Http\Requests\StoreOrderRequest;
 use App\Http\Requests\UpdateOrderStatusRequest;
 use App\Models\MenuItem;
@@ -71,6 +73,8 @@ class OrderController extends Controller
             return $order;
         });
 
+        broadcast(new OrderPlaced($order));
+
         return response()->json($order->load('orderItems.menuItem'), 201);
     }
 
@@ -106,6 +110,8 @@ class OrderController extends Controller
         }
 
         $order->update(['status' => $newStatus]);
+
+        broadcast(new OrderStatusUpdated($order, $newStatus));
 
         return response()->json($order);
     }

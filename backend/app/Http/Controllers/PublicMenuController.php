@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Events\OrderPlaced;
 use App\Http\Requests\StorePublicOrderRequest;
 use App\Models\Category;
 use App\Models\MenuItem;
@@ -90,6 +91,8 @@ class PublicMenuController extends Controller
 
             return $order;
         });
+
+        broadcast(new OrderPlaced($order));
 
         return response()->json([
             'order_id' => $order->id,
