@@ -32,6 +32,11 @@ return Application::configure(basePath: dirname(__DIR__))
             '*/orders',
             '*/orders/*',
             '*/menu/order',
+            '/demo-requests',
+            'admin/tenants',
+            'subscription-requests',
+            'admin/subscription-requests/*/approve',
+            'admin/subscription-requests/*/reject',
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions) {
