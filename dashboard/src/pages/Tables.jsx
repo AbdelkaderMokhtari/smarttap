@@ -1,6 +1,9 @@
 import { useState, useEffect } from 'react'
 import { listTables, createTable, updateTable, deleteTable } from '../api'
 
+const qrCodeUrl = (data, size = 400) =>
+  `https://api.qrserver.com/v1/create-qr-code/?size=${size}x${size}&data=${encodeURIComponent(data)}`
+
 export default function Tables() {
   const [tables, setTables] = useState([])
   const [loading, setLoading] = useState(true)
@@ -10,6 +13,7 @@ export default function Tables() {
   const [editingId, setEditingId] = useState(null)
   const [editLabel, setEditLabel] = useState('')
   const [copiedId, setCopiedId] = useState(null)
+  const [downloadingId, setDownloadingId] = useState(null)
 
   const loadTables = async () => {
     setLoading(true)
@@ -78,6 +82,31 @@ export default function Tables() {
     setTimeout(() => setCopiedId(null), 2000)
   }
 
+  const downloadQr = async (table) => {
+    setError('')
+    setDownloadingId(table.id)
+    try {
+      const url = qrCodeUrl(table.menu_url)
+      const res = await fetch(url)
+      if (!res.ok) throw new Error('Could not generate QR code image.')
+      const blob = await res.blob()
+
+      const objectUrl = window.URL.createObjectURL(blob)
+      const link = document.createElement('a')
+      link.href = objectUrl
+      const safeLabel = table.label.trim().toLowerCase().replace(/[^a-z0-9]+/g, '-')
+      link.download = `smarttab-qr-${safeLabel || table.id}.png`
+      document.body.appendChild(link)
+      link.click()
+      link.remove()
+      window.URL.revokeObjectURL(objectUrl)
+    } catch (err) {
+      setError(err.message)
+    } finally {
+      setDownloadingId(null)
+    }
+  }
+
   return (
     <div>
       <h1 className="text-2xl font-bold text-slate-900 mb-6">Tables & QR Codes</h1>
@@ -144,6 +173,13 @@ export default function Tables() {
                       }`}
                     >
                       {copiedId === table.id ? 'Copied!' : 'Copy URL'}
+                    </button>
+                    <button
+                      onClick={() => downloadQr(table)}
+                      disabled={downloadingId === table.id}
+                      className="text-xs px-2 py-1 rounded border font-medium bg-white border-slate-300 text-slate-600 hover:border-slate-400 disabled:opacity-50"
+                    >
+                      {downloadingId === table.id ? 'Generating…' : 'Download QR'}
                     </button>
                     <button onClick={() => startEdit(table)} className="text-sm font-medium text-amber-600 hover:text-amber-800">Edit</button>
                     <button onClick={() => handleDelete(table.id, table.label)} className="text-sm font-medium text-red-500 hover:text-red-700">Delete</button>

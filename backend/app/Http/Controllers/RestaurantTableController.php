@@ -109,7 +109,14 @@ class RestaurantTableController extends Controller
 
     private function withMenuUrl(RestaurantTable $table, $tenant)
     {
-        $table->menu_url = "http://{$tenant->id}.smarttab.test/?table={$table->qr_code_token}";
+        // In local dev, client-menu runs on its own Vite port (auto-increments
+        // between sessions), so the generated link must include it.
+        // In production, nginx serves everything on 80/443, so no port is added.
+        $devPort = config('app.env') === 'local'
+            ? ':' . env('CLIENT_MENU_DEV_PORT', 5173)
+            : '';
+
+        $table->menu_url = "http://{$tenant->id}.smarttab.test{$devPort}/?table={$table->qr_code_token}";
 
         return $table;
     }

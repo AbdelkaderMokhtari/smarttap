@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { PLANS, CONTACT_PHONE, TABLE_TIERS } from '../pricingData'
 import SubscriptionForm from './SubscriptionForm'
+import PaymentInfo from './PaymentInfo'
 
 export default function PricingSection() {
   const [selectedType, setSelectedType] = useState(null)
@@ -12,50 +13,74 @@ export default function PricingSection() {
     }, 50)
   }
 
-  return (
-    <section id="pricing" className="max-w-6xl mx-auto px-6 py-20">
-      <h2 className="text-3xl font-bold text-slate-900 text-center mb-4">Choose your plan</h2>
-      <p className="text-slate-500 text-center mb-12">
-        Call us anytime to confirm your order:{' '}
-        <a href={`tel:${CONTACT_PHONE}`} className="text-amber-600 font-semibold">
-          {CONTACT_PHONE}
-        </a>
-      </p>
+  const requiresPayment = selectedType && selectedType !== 'trial'
 
-      <div className="grid md:grid-cols-4 gap-6">
+  return (
+    <section id="pricing" className="max-w-6xl mx-auto px-6 py-24">
+      <div className="text-center mb-16">
+        <p className="font-mono-price text-xs tracking-widest text-[color:var(--stg-gold)] mb-3">
+          NO SETUP FEES · CANCEL ANYTIME
+        </p>
+        <h2 className="font-display text-4xl md:text-5xl font-bold text-[color:var(--stg-paper)] mb-4">
+          Pick your plan
+        </h2>
+        <p className="text-[color:var(--stg-paper)]/70">
+          Prefer to talk it through first? Call us anytime:{' '}
+          <a href={`tel:${CONTACT_PHONE}`} className="text-[color:var(--stg-gold)] font-semibold">
+            {CONTACT_PHONE}
+          </a>
+        </p>
+      </div>
+
+      <div className="grid md:grid-cols-4 gap-8 pt-2">
         {PLANS.map((plan) => (
           <div
             key={plan.type}
-            className={`bg-white rounded-xl p-6 flex flex-col ${
-              plan.highlight ? 'ring-2 ring-amber-500 shadow-xl' : 'shadow-md'
+            className={`ticket-card rounded-md p-6 flex flex-col ${
+              plan.highlight ? 'shadow-2xl ring-2 ring-[color:var(--stg-gold)]' : 'shadow-lg'
             }`}
           >
-            <h3 className="text-xl font-bold text-slate-900 mb-1">{plan.name}</h3>
-            <p className="text-slate-500 text-sm mb-4">{plan.description}</p>
+            {plan.highlight && (
+              <span className="stamp-badge self-start text-[10px] font-bold px-2 py-1 rounded-sm mb-3">
+                MOST CHOSEN
+              </span>
+            )}
+
+            <h3 className="font-display text-xl font-bold text-[color:var(--stg-ink)] mb-1">
+              {plan.name}
+            </h3>
+            <p className="text-[color:var(--stg-ink)]/60 text-sm mb-6">{plan.description}</p>
 
             <div className="mt-auto">
-              <p className="text-2xl font-bold text-slate-900 mb-1">
+              <p className="font-mono-price text-2xl font-bold text-[color:var(--stg-ink)] mb-1">
                 {plan.priceRangeLabel || plan.priceLabel}
               </p>
-              <p className="text-slate-400 text-sm mb-4">{plan.periodLabel}</p>
+              <p className="text-[color:var(--stg-ink)]/50 text-sm mb-4">{plan.periodLabel}</p>
 
               {plan.tiers && (
-                <ul className="text-xs text-slate-400 mb-4 space-y-0.5">
+                <ul className="font-mono-price text-xs text-[color:var(--stg-ink)]/60 mb-5 space-y-1 border-t border-dashed border-[color:var(--stg-ink)]/20 pt-3">
                   {TABLE_TIERS.map((t) => (
-                    <li key={t.tier}>Tier {t.tier}: {t.label}</li>
+                    <li key={t.tier} className="flex justify-between">
+                      <span>Tier {t.tier}</span>
+                      <span>{t.label}</span>
+                    </li>
                   ))}
                 </ul>
               )}
 
               <button
                 onClick={() => handleSelect(plan.type)}
-                className={`w-full px-4 py-2 rounded-md font-semibold text-sm ${
+                className={`w-full px-4 py-2.5 rounded-md font-semibold text-sm transition-colors ${
                   selectedType === plan.type
-                    ? 'bg-amber-600 text-white'
-                    : 'bg-slate-900 hover:bg-amber-600 text-white'
+                    ? 'bg-[color:var(--stg-clay)] text-white'
+                    : 'bg-[color:var(--stg-green)] hover:bg-[color:var(--stg-clay)] text-white'
                 }`}
               >
-                {plan.type === 'trial' ? 'Start Free Trial' : plan.type === 'lifetime' ? 'Choose Lifetime' : `Choose ${plan.name}`}
+                {plan.type === 'trial'
+                  ? 'Start Free Trial'
+                  : plan.type === 'lifetime'
+                  ? 'Choose Lifetime'
+                  : `Choose ${plan.name}`}
               </button>
             </div>
           </div>
@@ -63,11 +88,9 @@ export default function PricingSection() {
       </div>
 
       {selectedType && (
-        <div id="subscription-form" className="max-w-2xl mx-auto mt-16">
-          <SubscriptionForm
-            planType={selectedType}
-            onChangePlan={() => setSelectedType(null)}
-          />
+        <div id="subscription-form" className="max-w-2xl mx-auto mt-20 space-y-8">
+          {requiresPayment && <PaymentInfo />}
+          <SubscriptionForm planType={selectedType} onChangePlan={() => setSelectedType(null)} />
         </div>
       )}
     </section>
