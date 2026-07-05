@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { fetchMenu, placeOrder, fetchOrderStatus } from './api';
 import './App.css';
 
@@ -15,6 +15,8 @@ export default function App() {
   const [notes, setNotes] = useState('');
   const [order, setOrder] = useState(null);
   const [errorMessage, setErrorMessage] = useState('');
+  const [activeCategory, setActiveCategory] = useState(null);
+  const sectionRefs = useRef({});
 
   useEffect(() => {
     if (!tableToken) {
@@ -26,6 +28,7 @@ export default function App() {
     fetchMenu(tableToken)
       .then((data) => {
         setMenuData(data);
+        setActiveCategory(data.categories?.[0]?.id ?? null);
         setView('menu');
       })
       .catch((err) => {
@@ -49,6 +52,11 @@ export default function App() {
       }
       return next;
     });
+  };
+
+  const scrollToCategory = (categoryId) => {
+    setActiveCategory(categoryId);
+    sectionRefs.current[categoryId]?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
 
   const cartItemCount = Object.values(cart).reduce((sum, qty) => sum + qty, 0);
@@ -93,7 +101,11 @@ export default function App() {
   }
 
   if (view === 'error') {
-    return <div className="screen-centered error-text">{errorMessage}</div>;
+    return (
+      <div className="screen-centered">
+        <div className="error-text">{errorMessage}</div>
+      </div>
+    );
   }
 
   if (view === 'menu') {
@@ -103,25 +115,59 @@ export default function App() {
           <h1>{menuData.table.label}</h1>
         </header>
 
-        {menuData.categories.map((category) => (
-          <section key={category.id} className="category-section">
-            <h2>{category.name}</h2>
-            {(category.menu_items || []).map((item) => (
-              <div key={item.id} className="menu-item-row">
-                <div>
-                  <div className="menu-item-name">{item.name}</div>
-                  {item.description && <div className="menu-item-desc">{item.description}</div>}
-                  <div className="menu-item-price">{item.price_da} DA</div>
-                </div>
-                <button onClick={() => addToCart(item.id)}>Add</button>
-              </div>
+        {menuData.categories.length > 1 && (
+          <nav className="category-nav">
+            {menuData.categories.map((category) => (
+              <button
+                key={category.id}
+                className={activeCategory === category.id ? 'active' : ''}
+                onClick={() => scrollToCategory(category.id)}
+              >
+                {category.name}
+              </button>
             ))}
+          </nav>
+        )}
+
+        {menuData.categories.map((category) => (
+          <section
+            key={category.id}
+            className="category-section"
+            ref={(el) => (sectionRefs.current[category.id] = el)}
+          >
+            <h2>{category.name}</h2>
+            <div className="menu-item-grid">
+              {(category.menu_items || []).map((item) => {
+                const qty = cart[item.id] || 0;
+                return (
+                  <div key={item.id} className="menu-item-row">
+                    <div>
+                      <div className="menu-item-name">{item.name}</div>
+                      {item.description && <div className="menu-item-desc">{item.description}</div>}
+                    </div>
+                    <div className="menu-item-row-footer">
+                      <div className="menu-item-price">{item.price_da} DA</div>
+                    </div>
+                    {qty === 0 ? (
+                      <button onClick={() => addToCart(item.id)}>Add</button>
+                    ) : (
+                      <div className="qty-controls">
+                        <button onClick={() => updateQuantity(item.id, -1)}>−</button>
+                        <span>{qty}</span>
+                        <button onClick={() => updateQuantity(item.id, 1)}>+</button>
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
           </section>
         ))}
 
         {cartItemCount > 0 && (
           <button className="cart-fab" onClick={() => setView('cart')}>
-            View Cart ({cartItemCount}) — {cartTotal} DA
+            <span>View Cart ({cartItemCount})</span>
+            <span>{cartTotal} DA</span>
           </button>
         )}
       </div>
@@ -132,7 +178,7 @@ export default function App() {
     return (
       <div className="app">
         <header className="app-header">
-          <button onClick={() => setView('menu')}>← Back</button>
+          <button className="back-btn" onClick={() => setView('menu')}>← Back to menu</button>
           <h1>Your Order</h1>
         </header>
 
@@ -147,7 +193,7 @@ export default function App() {
                 <span>{qty}</span>
                 <button onClick={() => updateQuantity(item.id, 1)}>+</button>
               </div>
-              <div>{item.price_da * qty} DA</div>
+              <div className="menu-item-price">{item.price_da * qty} DA</div>
             </div>
           );
         })}
@@ -160,7 +206,11 @@ export default function App() {
 
         <div className="cart-total">Total: {cartTotal} DA</div>
 
-        {errorMessage && <div className="error-text">{errorMessage}</div>}
+        {errorMessage && (
+          <div style={{ margin: '0 20px 16px' }}>
+            <div className="error-text">{errorMessage}</div>
+          </div>
+        )}
 
         <button
           className="primary-button"
