@@ -50,3 +50,21 @@ export async function createTenant(payload) {
     body: JSON.stringify(payload),
   })
 }
+
+export async function listSubscriptionRequests() {
+  return authFetch('/admin/subscription-requests')
+}
+
+export async function rejectSubscriptionRequest(id, adminNote = '') {
+  return authFetch(`/admin/subscription-requests/${id}/reject`, {
+    method: 'POST',
+    body: JSON.stringify({ admin_note: adminNote }),
+  })
+}
+
+export async function approveSubscriptionRequest(id, slug) {
+  return authFetch('/admin/subscription-requests/' + id + '/approve', {
+    method: 'POST',
+    body: JSON.stringify({ slug: slug || null }),
+  })
+}

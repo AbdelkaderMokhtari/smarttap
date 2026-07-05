@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\RestaurantTable;
+use App\Models\Subscription;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 
@@ -24,6 +25,18 @@ class RestaurantTableController extends Controller
         ]);
 
         $tenant = tenant();
+
+        $maxTables = $this->getMaxTablesForTenant($tenant->id);
+
+        if (! is_null($maxTables)) {
+            $currentCount = RestaurantTable::where('tenant_id', $tenant->id)->count();
+
+            if ($currentCount >= $maxTables) {
+                return response()->json([
+                    'message' => "You've reached your plan's limit of {$maxTables} tables. Upgrade your plan to add more.",
+                ], 422);
+            }
+        }
 
         $table = RestaurantTable::create([
             'tenant_id' => $tenant->id,
@@ -77,6 +90,21 @@ class RestaurantTableController extends Controller
         $table->delete();
 
         return response()->json(['message' => 'Restaurant table deleted.']);
+    }
+
+    private function getMaxTablesForTenant(string $tenantId): ?int
+    {
+        $subscription = Subscription::where('current_period_ends_at', '>', now())
+            ->latest('current_period_ends_at')
+            ->first();
+
+        if (! $subscription || ! $subscription->plan) {
+            // No active subscription found — fail safe with a conservative default
+            // rather than silently allowing unlimited tables.
+            return 5;
+        }
+
+        return $subscription->plan->max_tables;
     }
 
     private function withMenuUrl(RestaurantTable $table, $tenant)

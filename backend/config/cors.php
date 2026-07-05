@@ -8,7 +8,10 @@ return [
 
     'allowed_origins' => [],
 
-    'allowed_origins_patterns' => ['#^http://(localhost|127\.0\.0\.1):\d+$#'],
+    'allowed_origins_patterns' => [
+        '#^http://(localhost|127\.0\.0\.1):\d+$#',
+        '#^http://([a-z0-9-]+\.)?smarttab\.test(:\d+)?$#',
+    ],
 
     'allowed_headers' => ['*'],
 

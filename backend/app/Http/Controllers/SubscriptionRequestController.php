@@ -97,7 +97,10 @@ class SubscriptionRequestController extends Controller
             'current_period_ends_at' => $currentPeriodEndsAt,
         ]);
 
-        $subscriptionRequest->update(['status' => 'approved']);
+        $subscriptionRequest->update([
+            'status' => 'approved',
+            'tenant_domain' => $slug . '.smarttab.test',
+        ]);
 
         return response()->json([
             'message' => 'Subscription request approved, tenant created.',

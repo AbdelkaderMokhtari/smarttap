@@ -21,5 +21,6 @@ class SubscriptionRequest extends Model
         'payment_proof_path',
         'status',
         'admin_note',
+        'tenant_domain',
     ];
 }
